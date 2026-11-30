@@ -61,8 +61,7 @@ $parcels = $stmt->fetchAll(PDO::FETCH_ASSOC);
             </tr>
             <?php foreach ($parcels as $p): ?>
                 <tr>
-                    <td><?= e($p['tracking_number']) ?></td>
-                    <td><?= e($p['recipient_name']) ?></td>
+                    <td><a href="my_parcel.php?id=<?= (int) $p['parcel_id'] ?>"><?= e($p['tracking_number']) ?></a></td>                    <td><?= e($p['recipient_name']) ?></td>
                     <td><?= e($p['current_status']) ?></td>
                     <td><?= e($p['created_at']) ?></td>
                 </tr>
