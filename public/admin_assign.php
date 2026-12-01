@@ -58,7 +58,7 @@ $pending = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $excluded = array_merge(ASSIGNABLE_STATUSES, FINISHED_STATUSES);
 $placeholders = implode(',', array_fill(0, count($excluded), '?'));
 $stmt = $db->prepare(
-    "SELECT p.tracking_number, p.current_status, r.email AS rider_email, p.updated_at
+    "SELECT p.parcel_id, p.tracking_number, p.current_status, r.email AS rider_email, p.updated_at
      FROM parcels p
      LEFT JOIN users r ON r.user_id = p.assigned_rider_id
      WHERE p.current_status NOT IN ($placeholders)
@@ -67,6 +67,26 @@ $stmt = $db->prepare(
 );
 $stmt->execute($excluded);
 $inDelivery = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+// Delivered / returned in the last 30 days, with the proof photo event if there is one
+$placeholders = implode(',', array_fill(0, count(FINISHED_STATUSES), '?'));
+$stmt = $db->prepare(
+    "SELECT p.parcel_id, p.tracking_number, p.current_status, r.email AS rider_email, p.updated_at,
+            (SELECT MAX(sh.status_event_id) FROM status_history sh
+             WHERE sh.parcel_id = p.parcel_id AND sh.proof_photo_key IS NOT NULL) AS proof_event_id
+     FROM parcels p
+     LEFT JOIN users r ON r.user_id = p.assigned_rider_id
+     WHERE p.current_status IN ($placeholders)
+       AND p.updated_at >= NOW() - INTERVAL 30 DAY
+     ORDER BY p.updated_at DESC
+     LIMIT 200"
+);
+$stmt->execute(FINISHED_STATUSES);
+$finished = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+function parcelLink(array $p) {
+    return '<a class="mono" href="admin_parcel.php?id=' . (int) $p['parcel_id'] . '">' . e($p['tracking_number']) . '</a>';
+}
 
 $unassignedCount = count(array_filter($pending, fn($p) => $p['assigned_rider_id'] === null));
 $csrf = csrfToken();
@@ -138,7 +158,7 @@ renderHeader('Assign Riders', $admin);
                 <tbody>
                     <?php foreach ($pending as $p): ?>
                         <tr>
-                            <td data-label="Tracking no."><span class="mono"><?= e($p['tracking_number']) ?></span></td>
+                            <td data-label="Tracking no."><?= parcelLink($p) ?></td>
                             <td data-label="Address"><?= e($p['recipient_address']) ?></td>
                             <td data-label="Weight"><?= e($p['weight']) ?> kg</td>
                             <td data-label="Status"><?= statusBadge($p['current_status']) ?></td>
@@ -202,7 +222,7 @@ renderHeader('Assign Riders', $admin);
                 <tbody>
                     <?php foreach ($inDelivery as $p): ?>
                         <tr>
-                            <td data-label="Tracking no."><span class="mono"><?= e($p['tracking_number']) ?></span></td>
+                            <td data-label="Tracking no."><?= parcelLink($p) ?></td>
                             <td data-label="Status"><?= statusBadge($p['current_status']) ?></td>
                             <td data-label="Rider"><?= e($p['rider_email'] ?? '-') ?></td>
                             <td data-label="Last update" class="muted"><?= formatDateTime($p['updated_at']) ?></td>
@@ -211,6 +231,54 @@ renderHeader('Assign Riders', $admin);
                 </tbody>
             </table>
             <p class="empty" data-filter-empty="#delivery-table" hidden>No parcels match your search.</p>
+        </div>
+    <?php endif; ?>
+</section>
+
+<section class="card" aria-labelledby="finished-title">
+    <div class="card-header">
+        <h2 id="finished-title">Finished in the last 30 days <span class="count"><?= count($finished) ?></span></h2>
+        <?php if ($finished): ?>
+            <label class="search js-only">
+                <span class="sr-only">Search finished parcels</span>
+                <?= icon('search') ?>
+                <input class="input" type="search" placeholder="Search tracking no., status, rider" data-filter="#finished-table">
+            </label>
+        <?php endif; ?>
+    </div>
+
+    <?php if (!$finished): ?>
+        <div class="empty">
+            <?= icon('check') ?>
+            <p class="empty-title">No finished deliveries yet</p>
+            <p>Delivered and returned parcels appear here with their proof photo.</p>
+        </div>
+    <?php else: ?>
+        <div class="table-wrap">
+            <table class="table" id="finished-table">
+                <thead>
+                    <tr><th>Tracking no.</th><th>Status</th><th>Rider</th><th>Finished</th><th>Proof</th></tr>
+                </thead>
+                <tbody>
+                    <?php foreach ($finished as $p): ?>
+                        <tr>
+                            <td data-label="Tracking no."><?= parcelLink($p) ?></td>
+                            <td data-label="Status"><?= statusBadge($p['current_status']) ?></td>
+                            <td data-label="Rider"><?= e($p['rider_email'] ?? '-') ?></td>
+                            <td data-label="Finished" class="muted"><?= formatDateTime($p['updated_at']) ?></td>
+                            <td data-label="Proof">
+                                <?php if ($p['proof_event_id']): ?>
+                                    <a class="btn btn-sm" href="proof_photo.php?id=<?= (int) $p['proof_event_id'] ?>"
+                                       target="_blank" rel="noopener"><?= icon('image') ?> View photo</a>
+                                <?php else: ?>
+                                    <span class="muted">-</span>
+                                <?php endif; ?>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+            <p class="empty" data-filter-empty="#finished-table" hidden>No parcels match your search.</p>
         </div>
     <?php endif; ?>
 </section>

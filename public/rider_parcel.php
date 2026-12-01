@@ -202,23 +202,7 @@ renderHeader('Parcel ' . $parcel['tracking_number'], $rider, 'rider_parcels.php'
     <section class="card area-history" aria-labelledby="history-title">
         <div class="card-header"><h2 id="history-title"><?= icon('clock') ?> History</h2></div>
         <div class="card-body">
-            <ol class="timeline">
-                <?php foreach ($history as $h): ?>
-                    <li>
-                        <div class="timeline-head">
-                            <?= statusBadge($h['status']) ?>
-                            <?= formatDateTime($h['changed_at']) ?>
-                        </div>
-                        <?php if ($h['note'] !== null && $h['note'] !== ''): ?>
-                            <p class="timeline-note"><?= e($h['note']) ?></p>
-                        <?php endif; ?>
-                        <?php if ($h['proof_photo_key']): ?>
-                            <a class="timeline-link" href="proof_photo.php?id=<?= (int) $h['status_event_id'] ?>"
-                               target="_blank" rel="noopener"><?= icon('image') ?> View proof photo</a>
-                        <?php endif; ?>
-                    </li>
-                <?php endforeach; ?>
-            </ol>
+            <?php renderStatusTimeline($history); ?>
         </div>
     </section>
 </div>

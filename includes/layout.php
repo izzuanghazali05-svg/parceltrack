@@ -132,6 +132,37 @@ function renderAlerts(array $errors = [], $success = '') {
     <?php endif;
 }
 
+/**
+ * Status history as a timeline. Each row needs: status_event_id, status, changed_at,
+ * and optionally note and proof_photo_key. Proof photos are shown as a thumbnail;
+ * proof_photo.php decides who may actually see them.
+ * Pass $showNotes = false on pages where notes must stay hidden (e.g. sellers, public tracking).
+ */
+function renderStatusTimeline(array $history, $showNotes = true) {
+    ?>
+    <ol class="timeline">
+        <?php foreach ($history as $h): ?>
+            <li>
+                <div class="timeline-head">
+                    <?= statusBadge($h['status']) ?>
+                    <?= formatDateTime($h['changed_at']) ?>
+                </div>
+                <?php if ($showNotes && ($h['note'] ?? '') !== ''): ?>
+                    <p class="timeline-note"><?= e($h['note']) ?></p>
+                <?php endif; ?>
+                <?php if (!empty($h['proof_photo_key'])): ?>
+                    <?php $photoUrl = 'proof_photo.php?id=' . (int) $h['status_event_id']; ?>
+                    <a class="timeline-photo" href="<?= e($photoUrl) ?>" target="_blank" rel="noopener">
+                        <img src="<?= e($photoUrl) ?>" alt="Proof-of-delivery photo" loading="lazy">
+                        <span class="timeline-link"><?= icon('image') ?> Open full size</span>
+                    </a>
+                <?php endif; ?>
+            </li>
+        <?php endforeach; ?>
+    </ol>
+    <?php
+}
+
 /** Coloured pill for a parcel status, e.g. statusBadge('Out for Delivery') */
 function statusBadge($status) {
     $slug = trim(strtolower(preg_replace('/[^a-z]+/i', '-', (string) $status)), '-');
