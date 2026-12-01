@@ -1,0 +1,2 @@
+# Uploaded proof photos must never be served directly; use public/proof_photo.php
+Require all denied
