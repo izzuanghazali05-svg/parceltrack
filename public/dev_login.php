@@ -23,6 +23,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (isset($_POST['logout'])) {
         $_SESSION = [];
         session_regenerate_id(true);
+        $_SESSION['flash'] = 'You have logged out.';
     } else {
         $userId = filter_input(INPUT_POST, 'user_id', FILTER_VALIDATE_INT);
         $stmt = $db->prepare('SELECT user_id, role FROM users WHERE user_id = ? AND is_active = 1');
@@ -31,14 +32,11 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 
         if ($user) {
             session_regenerate_id(true);
-            $_SESSION['user_id'] = (int) $user['user_id'];
-            $_SESSION['role'] = $user['role'];
-            $home = [
-                'admin'  => 'admin_assign.php',
-                'rider'  => 'rider_parcels.php',
-                'seller' => 'my_parcels.php',
+            $_SESSION = [
+                'user_id' => (int) $user['user_id'],
+                'role'    => $user['role'],
             ];
-            header('Location: ' . ($home[$user['role']] ?? 'dev_login.php'));
+            header('Location: ' . homeUrl($user['role']));
             exit;
         }
     }
@@ -46,35 +44,73 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     exit;
 }
 
+$flash = '';
+if (!empty($_SESSION['flash'])) {
+    $flash = $_SESSION['flash'];
+    unset($_SESSION['flash']);
+}
+
 $users = $db->query(
     'SELECT user_id, email, role FROM users WHERE is_active = 1 ORDER BY role, email'
 )->fetchAll(PDO::FETCH_ASSOC);
+
+$currentId = (int) ($_SESSION['user_id'] ?? 0);
+$current = null;
+foreach ($users as $u) {
+    if ((int) $u['user_id'] === $currentId) {
+        $current = $u;
+    }
+}
+$csrf = csrfToken();
 ?>
 <!DOCTYPE html>
 <html lang="en">
 <head>
     <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Dev Login</title>
 </head>
-<body>
-    <h1>Dev Login (testing only)</h1>
-    <p>Logged in as: <?= isset($_SESSION['user_id'])
-        ? 'user #' . (int) $_SESSION['user_id'] . ' (' . e($_SESSION['role'] ?? '?') . ')'
-        : 'nobody' ?></p>
+<body style="font-family:sans-serif; max-width:640px; margin:24px auto; padding:0 16px;">
+    <h1>ParcelTrack - Dev Login</h1>
+    <p style="color:#a15c00;">Testing only. This page will be replaced by the real login (M1).</p>
 
-    <form method="post" action="dev_login.php">
-        <input type="hidden" name="csrf" value="<?= e(csrfToken()) ?>">
-        <select name="user_id" required>
-            <?php foreach ($users as $u): ?>
-                <option value="<?= (int) $u['user_id'] ?>"><?= e($u['role'] . ' - ' . $u['email']) ?></option>
-            <?php endforeach; ?>
-        </select>
-        <button type="submit">Log in as</button>
-    </form>
+    <?php if ($flash): ?>
+        <p style="color:green;"><?= e($flash) ?></p>
+    <?php endif; ?>
 
-    <form method="post" action="dev_login.php">
-        <input type="hidden" name="csrf" value="<?= e(csrfToken()) ?>">
-        <button type="submit" name="logout" value="1">Log out</button>
-    </form>
+    <?php if ($current): ?>
+        <p>
+            Logged in as <strong><?= e($current['email']) ?></strong> (<?= e($current['role']) ?>).
+            <a href="<?= e(homeUrl($current['role'])) ?>">Go to my home page</a>
+        </p>
+        <form method="post" action="dev_login.php">
+            <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+            <button type="submit" name="logout" value="1">Log out</button>
+        </form>
+    <?php else: ?>
+        <p>You are not logged in.</p>
+    <?php endif; ?>
+
+    <h2>Log in as</h2>
+    <?php if (!$users): ?>
+        <p>No active users. Import database/m3_seed_dev.sql first.</p>
+    <?php endif; ?>
+    <table cellpadding="6">
+        <?php foreach ($users as $u): ?>
+            <tr>
+                <td><?= e($u['role']) ?></td>
+                <td><?= e($u['email']) ?></td>
+                <td>
+                    <form method="post" action="dev_login.php" style="margin:0;">
+                        <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                        <input type="hidden" name="user_id" value="<?= (int) $u['user_id'] ?>">
+                        <button type="submit" <?= (int) $u['user_id'] === $currentId ? 'disabled' : '' ?>>
+                            <?= (int) $u['user_id'] === $currentId ? 'Current user' : 'Log in' ?>
+                        </button>
+                    </form>
+                </td>
+            </tr>
+        <?php endforeach; ?>
+    </table>
 </body>
 </html>

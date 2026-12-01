@@ -4,6 +4,7 @@ require __DIR__ . '/../includes/delivery_auth.php';
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
 require __DIR__ . '/../includes/delivery.php';
+require __DIR__ . '/../includes/nav.php';
 
 $db = getDB();
 $rider = requireRole($db, 'rider');
@@ -39,6 +40,7 @@ $finished = $stmt->fetchAll(PDO::FETCH_ASSOC);
     <title>My Deliveries</title>
 </head>
 <body>
+    <?php renderNav($rider); ?>
     <h1>My Deliveries</h1>
 
     <h2>To do</h2>

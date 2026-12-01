@@ -4,6 +4,7 @@ require __DIR__ . '/../includes/delivery_auth.php';
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
 require __DIR__ . '/../includes/delivery.php';
+require __DIR__ . '/../includes/nav.php';
 
 $db = getDB();
 $rider = requireRole($db, 'rider');
@@ -112,6 +113,7 @@ $nextStatuses = allowedNextStatuses($parcel['current_status']);
     <title>Delivery Details</title>
 </head>
 <body>
+    <?php renderNav($rider); ?>
     <h1>Parcel <?= e($parcel['tracking_number']) ?></h1>
     <p><a href="rider_parcels.php">Back to my deliveries</a></p>
 

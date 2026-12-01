@@ -4,6 +4,7 @@ require __DIR__ . '/../includes/delivery_auth.php';
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
 require __DIR__ . '/../includes/delivery.php';
+require __DIR__ . '/../includes/nav.php';
 
 $db = getDB();
 $admin = requireRole($db, 'admin');
@@ -77,6 +78,7 @@ $csrf = csrfToken();
     <title>Assign Riders</title>
 </head>
 <body>
+    <?php renderNav($admin); ?>
     <h1>Assign Riders</h1>
 
     <?php foreach ($errors as $err): ?>
