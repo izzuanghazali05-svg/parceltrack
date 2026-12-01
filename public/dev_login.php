@@ -17,6 +17,11 @@ if (empty($config['dev_login']) || !$isLocal) {
 
 $db = getDB();
 
+// Some home pages belong to other modules (e.g. seller -> M2) and may not be merged yet
+function homePageExists($role) {
+    return is_file(__DIR__ . '/' . homeUrl($role));
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     checkCsrf();
 
@@ -36,8 +41,10 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 'user_id' => (int) $user['user_id'],
                 'role'    => $user['role'],
             ];
-            header('Location: ' . homeUrl($user['role']));
-            exit;
+            if (homePageExists($user['role'])) {
+                header('Location: ' . homeUrl($user['role']));
+                exit;
+            }
         }
     }
     header('Location: dev_login.php');
@@ -81,8 +88,20 @@ $csrf = csrfToken();
     <?php if ($current): ?>
         <p>
             Logged in as <strong><?= e($current['email']) ?></strong> (<?= e($current['role']) ?>).
-            <a href="<?= e(homeUrl($current['role'])) ?>">Go to my home page</a>
+            <?php if (homePageExists($current['role'])): ?>
+                <a href="<?= e(homeUrl($current['role'])) ?>">Go to my home page</a>
+            <?php endif; ?>
         </p>
+        <?php if (!homePageExists($current['role'])): ?>
+            <p style="color:#a15c00;">
+                The <?= e($current['role']) ?> pages (<?= e(homeUrl($current['role'])) ?>) are part of another
+                module and are not on this branch yet.
+                <?php if ($current['role'] === 'seller'): ?>
+                    As a seller you can still open proof photos of your own parcels
+                    (proof_photo.php?id=...).
+                <?php endif; ?>
+            </p>
+        <?php endif; ?>
         <form method="post" action="dev_login.php">
             <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
             <button type="submit" name="logout" value="1">Log out</button>
