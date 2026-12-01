@@ -36,3 +36,5 @@ CREATE TABLE status_history (
   FOREIGN KEY (parcel_id) REFERENCES parcels(parcel_id),
   FOREIGN KEY (changed_by) REFERENCES users(user_id)
 );
+
+ALTER TABLE parceltrack.parcels ADD COLUMN anonymised_at DATETIME NULL;

@@ -1,4 +1,5 @@
 <?php
+require __DIR__ . '/../includes/bootstrap.php';
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
 require __DIR__ . '/../includes/ratelimit.php';
