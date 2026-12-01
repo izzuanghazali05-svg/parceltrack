@@ -53,6 +53,7 @@ Delete your old `<!DOCTYPE>`, `<head>` and `<body>` tags: `renderHeader()` and `
 | `renderAlerts($errors, $success)` | Red error box and green success box (fades out) |
 | `statusBadge($status)` | Coloured pill for any parcel status |
 | `formatDateTime($dbValue)` | `1 Dec 2026, 4:05 pm` |
+| `renderStatusTimeline($history, $showNotes = true)` | Status history with proof-photo thumbnails. Rows need `status_event_id, status, changed_at` and optionally `note, proof_photo_key`. Use `$showNotes = false` for sellers and public pages |
 | `icon('truck')` | Line icon. Names are listed in `icon()` in `layout.php` |
 
 ## 3. CSS classes

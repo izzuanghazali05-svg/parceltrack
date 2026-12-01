@@ -413,6 +413,12 @@ a.list-item:active { background: var(--primary-soft); }
     background: var(--surface-2); border: 1px solid var(--border); font-size: 0.9rem;
 }
 .timeline-link { display: inline-flex; align-items: center; gap: 6px; margin-top: 8px; font-size: 0.9rem; font-weight: 600; }
+.timeline-photo { display: inline-block; margin-top: 10px; text-decoration: none; }
+.timeline-photo img {
+    display: block; max-width: 100%; max-height: 180px; border-radius: var(--radius-sm);
+    border: 1px solid var(--border); background: var(--surface-2);
+}
+.timeline-photo:hover img { border-color: var(--primary); }
 
 /* ---------- 14. Empty states ---------- */
 .empty { text-align: center; padding: 40px 20px; color: var(--text-muted); }
