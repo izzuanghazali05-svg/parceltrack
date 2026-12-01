@@ -6,6 +6,7 @@ require __DIR__ . '/../includes/bootstrap.php';
 require __DIR__ . '/../includes/delivery_auth.php';
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
+require __DIR__ . '/../includes/layout.php';
 
 $config = require __DIR__ . '/../config/config.php';
 $isLocal = in_array($_SERVER['REMOTE_ADDR'] ?? '', ['127.0.0.1', '::1'], true);
@@ -69,67 +70,81 @@ foreach ($users as $u) {
     }
 }
 $csrf = csrfToken();
+$roleIcons = ['admin' => 'users', 'rider' => 'truck', 'seller' => 'package'];
+
+renderHeader('Dev Login', null, null, ['narrow' => true]);
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Dev Login</title>
-</head>
-<body style="font-family:sans-serif; max-width:640px; margin:24px auto; padding:0 16px;">
-    <h1>ParcelTrack - Dev Login</h1>
-    <p style="color:#a15c00;">Testing only. This page will be replaced by the real login (M1).</p>
+<div class="page-header">
+    <div>
+        <h1>Dev Login</h1>
+        <p class="subtitle">Pick a test user. This page will be replaced by the real login (M1).</p>
+    </div>
+</div>
 
-    <?php if ($flash): ?>
-        <p style="color:green;"><?= e($flash) ?></p>
-    <?php endif; ?>
+<?php renderAlerts([], $flash); ?>
 
-    <?php if ($current): ?>
-        <p>
-            Logged in as <strong><?= e($current['email']) ?></strong> (<?= e($current['role']) ?>).
-            <?php if (homePageExists($current['role'])): ?>
-                <a href="<?= e(homeUrl($current['role'])) ?>">Go to my home page</a>
-            <?php endif; ?>
-        </p>
-        <?php if (!homePageExists($current['role'])): ?>
-            <p style="color:#a15c00;">
-                The <?= e($current['role']) ?> pages (<?= e(homeUrl($current['role'])) ?>) are part of another
-                module and are not on this branch yet.
-                <?php if ($current['role'] === 'seller'): ?>
-                    As a seller you can still open proof photos of your own parcels
-                    (proof_photo.php?id=...).
-                <?php endif; ?>
+<?php if ($current): ?>
+    <section class="card" aria-labelledby="current-title">
+        <div class="card-header"><h2 id="current-title">Logged in</h2></div>
+        <div class="card-body">
+            <p>
+                <strong><?= e($current['email']) ?></strong>
+                <span class="badge badge-role"><?= e($current['role']) ?></span>
             </p>
-        <?php endif; ?>
-        <form method="post" action="dev_login.php">
-            <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
-            <button type="submit" name="logout" value="1">Log out</button>
-        </form>
-    <?php else: ?>
-        <p>You are not logged in.</p>
-    <?php endif; ?>
+            <?php if (!homePageExists($current['role'])): ?>
+                <div class="alert alert-info">
+                    <?= icon('alert') ?>
+                    <div class="alert-body">
+                        The <?= e($current['role']) ?> pages are part of another module and are not on this branch yet.
+                        <?php if ($current['role'] === 'seller'): ?>
+                            You can still open proof photos of your own parcels.
+                        <?php endif; ?>
+                    </div>
+                </div>
+            <?php endif; ?>
+            <div class="actions">
+                <?php if (homePageExists($current['role'])): ?>
+                    <a class="btn btn-primary" href="<?= e(homeUrl($current['role'])) ?>">Go to my home page</a>
+                <?php endif; ?>
+                <form method="post" action="dev_login.php" class="inline-form">
+                    <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
+                    <button type="submit" name="logout" value="1" class="btn"><?= icon('log-out') ?> Log out</button>
+                </form>
+            </div>
+        </div>
+    </section>
+<?php endif; ?>
 
-    <h2>Log in as</h2>
+<section class="card" aria-labelledby="users-title">
+    <div class="card-header"><h2 id="users-title">Log in as</h2></div>
     <?php if (!$users): ?>
-        <p>No active users. Import database/m3_seed_dev.sql first.</p>
-    <?php endif; ?>
-    <table cellpadding="6">
-        <?php foreach ($users as $u): ?>
-            <tr>
-                <td><?= e($u['role']) ?></td>
-                <td><?= e($u['email']) ?></td>
-                <td>
-                    <form method="post" action="dev_login.php" style="margin:0;">
+        <div class="empty">
+            <?= icon('users') ?>
+            <p class="empty-title">No active users</p>
+            <p>Import database/m3_seed_dev.sql first.</p>
+        </div>
+    <?php else: ?>
+        <ul class="list">
+            <?php foreach ($users as $u): ?>
+                <?php $isCurrent = (int) $u['user_id'] === $currentId; ?>
+                <li class="list-item">
+                    <span class="list-icon"><?= icon($roleIcons[$u['role']] ?? 'user') ?></span>
+                    <span class="list-main">
+                        <span class="list-title truncate"><?= e($u['email']) ?></span>
+                        <span class="list-sub"><span class="badge badge-role"><?= e($u['role']) ?></span></span>
+                    </span>
+                    <form method="post" action="dev_login.php" class="inline-form">
                         <input type="hidden" name="csrf" value="<?= e($csrf) ?>">
                         <input type="hidden" name="user_id" value="<?= (int) $u['user_id'] ?>">
-                        <button type="submit" <?= (int) $u['user_id'] === $currentId ? 'disabled' : '' ?>>
-                            <?= (int) $u['user_id'] === $currentId ? 'Current user' : 'Log in' ?>
-                        </button>
+                        <?php if ($isCurrent): ?>
+                            <button type="button" class="btn btn-sm" disabled><?= icon('check') ?> Current</button>
+                        <?php else: ?>
+                            <button type="submit" class="btn btn-primary btn-sm"><?= icon('log-in') ?> Log in</button>
+                        <?php endif; ?>
                     </form>
-                </td>
-            </tr>
-        <?php endforeach; ?>
-    </table>
-</body>
-</html>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</section>
+<?php renderFooter(); ?>

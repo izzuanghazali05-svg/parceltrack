@@ -29,6 +29,15 @@ const PROOF_MAX_PIXELS = 4096;              // per side; keeps GD memory use bou
 const PROOF_DIR        = __DIR__ . '/../storage/proofs';
 const PROOF_KEY_REGEX  = '/^[0-9a-f]{32}\.(jpg|png)$/';
 
+// One-line explanation shown next to each status choice on the rider's form
+const STATUS_DESCRIPTIONS = [
+    STATUS_PICKED_UP => 'You have collected the parcel.',
+    STATUS_OUT       => 'You are on the way to the recipient.',
+    STATUS_DELIVERED => 'Handed to the recipient. A photo is required.',
+    STATUS_FAILED    => 'Could not deliver. Please give a reason.',
+    STATUS_RETURNED  => 'The parcel has been taken back to the seller.',
+];
+
 function allowedNextStatuses($current) {
     return RIDER_TRANSITIONS[$current] ?? [];
 }
