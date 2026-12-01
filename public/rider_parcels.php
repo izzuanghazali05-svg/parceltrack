@@ -4,6 +4,7 @@ require __DIR__ . '/../includes/delivery_auth.php';
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
 require __DIR__ . '/../includes/delivery.php';
+require __DIR__ . '/../includes/layout.php';
 
 $db = getDB();
 $rider = requireRole($db, 'rider');
@@ -22,7 +23,7 @@ $active = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 // Recently finished jobs, for reference
 $stmt = $db->prepare(
-    "SELECT parcel_id, tracking_number, current_status, updated_at
+    "SELECT parcel_id, tracking_number, recipient_name, current_status, updated_at
      FROM parcels
      WHERE assigned_rider_id = ? AND current_status IN ($placeholders)
        AND updated_at >= NOW() - INTERVAL 7 DAY
@@ -30,50 +31,79 @@ $stmt = $db->prepare(
 );
 $stmt->execute(array_merge([$rider['user_id']], FINISHED_STATUSES));
 $finished = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+renderHeader('My Deliveries', $rider);
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>My Deliveries</title>
-</head>
-<body>
-    <h1>My Deliveries</h1>
+<div class="page-header">
+    <div>
+        <h1>My Deliveries</h1>
+        <p class="subtitle">
+            <?= $active
+                ? count($active) . ' parcel' . (count($active) === 1 ? '' : 's') . ' to deliver. Tap one to update it.'
+                : 'You are all caught up.' ?>
+        </p>
+    </div>
+</div>
 
-    <h2>To do</h2>
+<section class="card" aria-labelledby="todo-title">
+    <div class="card-header">
+        <h2 id="todo-title">To do <span class="count"><?= count($active) ?></span></h2>
+    </div>
     <?php if (!$active): ?>
-        <p>You have no parcels to deliver right now.</p>
+        <div class="empty">
+            <?= icon('check') ?>
+            <p class="empty-title">No parcels to deliver</p>
+            <p>New jobs appear here when an admin assigns them to you.</p>
+        </div>
     <?php else: ?>
-        <table border="1" cellpadding="6">
-            <tr><th>Tracking number</th><th>Recipient</th><th>Address</th><th>Status</th><th></th></tr>
+        <ul class="list">
             <?php foreach ($active as $p): ?>
-                <tr>
-                    <td><?= e($p['tracking_number']) ?></td>
-                    <td><?= e($p['recipient_name']) ?></td>
-                    <td><?= e($p['recipient_address']) ?></td>
-                    <td><?= e($p['current_status']) ?></td>
-                    <td><a href="rider_parcel.php?id=<?= (int) $p['parcel_id'] ?>">Open</a></td>
-                </tr>
+                <li>
+                    <a class="list-item" href="rider_parcel.php?id=<?= (int) $p['parcel_id'] ?>">
+                        <span class="list-icon"><?= icon('package') ?></span>
+                        <span class="list-main">
+                            <span class="list-title"><?= e($p['recipient_name']) ?></span>
+                            <span class="list-sub"><?= icon('map-pin') ?><span class="truncate"><?= e($p['recipient_address']) ?></span></span>
+                            <span class="list-sub mono small"><?= e($p['tracking_number']) ?></span>
+                        </span>
+                        <span class="list-end">
+                            <?= statusBadge($p['current_status']) ?>
+                            <?= icon('chevron-right', 'icon chevron') ?>
+                        </span>
+                    </a>
+                </li>
             <?php endforeach; ?>
-        </table>
+        </ul>
     <?php endif; ?>
+</section>
 
-    <h2>Finished in the last 7 days</h2>
+<section class="card" aria-labelledby="done-title">
+    <div class="card-header">
+        <h2 id="done-title">Finished in the last 7 days <span class="count"><?= count($finished) ?></span></h2>
+    </div>
     <?php if (!$finished): ?>
-        <p>None.</p>
+        <div class="empty">
+            <?= icon('inbox') ?>
+            <p class="empty-title">Nothing yet</p>
+            <p>Delivered and returned parcels are listed here for a week.</p>
+        </div>
     <?php else: ?>
-        <table border="1" cellpadding="6">
-            <tr><th>Tracking number</th><th>Status</th><th>Date and time</th><th></th></tr>
+        <ul class="list">
             <?php foreach ($finished as $p): ?>
-                <tr>
-                    <td><?= e($p['tracking_number']) ?></td>
-                    <td><?= e($p['current_status']) ?></td>
-                    <td><?= e($p['updated_at']) ?></td>
-                    <td><a href="rider_parcel.php?id=<?= (int) $p['parcel_id'] ?>">View</a></td>
-                </tr>
+                <li>
+                    <a class="list-item" href="rider_parcel.php?id=<?= (int) $p['parcel_id'] ?>">
+                        <span class="list-main">
+                            <span class="list-title"><?= e($p['recipient_name']) ?></span>
+                            <span class="list-sub small"><span class="mono"><?= e($p['tracking_number']) ?></span> · <?= formatDateTime($p['updated_at']) ?></span>
+                        </span>
+                        <span class="list-end">
+                            <?= statusBadge($p['current_status']) ?>
+                            <?= icon('chevron-right', 'icon chevron') ?>
+                        </span>
+                    </a>
+                </li>
             <?php endforeach; ?>
-        </table>
+        </ul>
     <?php endif; ?>
-</body>
-</html>
+</section>
+<?php renderFooter(); ?>

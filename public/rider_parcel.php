@@ -4,6 +4,7 @@ require __DIR__ . '/../includes/delivery_auth.php';
 require __DIR__ . '/../includes/db.php';
 require __DIR__ . '/../includes/helpers.php';
 require __DIR__ . '/../includes/delivery.php';
+require __DIR__ . '/../includes/layout.php';
 
 $db = getDB();
 $rider = requireRole($db, 'rider');
@@ -103,75 +104,122 @@ $stmt->execute([$id]);
 $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
 $nextStatuses = allowedNextStatuses($parcel['current_status']);
+$confirmFinal = [
+    STATUS_DELIVERED => 'Mark this parcel as Delivered? This cannot be undone.',
+    STATUS_RETURNED  => 'Mark this parcel as Returned to Seller? This cannot be undone.',
+];
+$mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($parcel['recipient_address']);
+
+renderHeader('Parcel ' . $parcel['tracking_number'], $rider, 'rider_parcels.php');
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Delivery Details</title>
-</head>
-<body>
-    <h1>Parcel <?= e($parcel['tracking_number']) ?></h1>
-    <p><a href="rider_parcels.php">Back to my deliveries</a></p>
+<a class="back-link" href="rider_parcels.php"><?= icon('arrow-left') ?> My Deliveries</a>
 
-    <?php foreach ($errors as $err): ?>
-        <p style="color:red;"><?= e($err) ?></p>
-    <?php endforeach; ?>
-    <?php if ($success): ?>
-        <p style="color:green;"><?= e($success) ?></p>
-    <?php endif; ?>
+<div class="page-header">
+    <div>
+        <h1 class="mono"><?= e($parcel['tracking_number']) ?></h1>
+        <p class="subtitle">Current status: <?= statusBadge($parcel['current_status']) ?></p>
+    </div>
+</div>
 
-    <p>Recipient: <?= e($parcel['recipient_name']) ?></p>
-    <p>Phone: <a href="tel:<?= e($parcel['recipient_phone']) ?>"><?= e($parcel['recipient_phone']) ?></a></p>
-    <p>Address: <?= e($parcel['recipient_address']) ?></p>
-    <p>Weight: <?= e($parcel['weight']) ?> kg</p>
-    <p>Current status: <strong><?= e($parcel['current_status']) ?></strong></p>
+<?php renderAlerts($errors, $success); ?>
 
-    <?php if ($nextStatuses): ?>
-        <h2>Update status</h2>
-        <form method="post" action="rider_parcel.php?id=<?= (int) $parcel['parcel_id'] ?>" enctype="multipart/form-data">
-            <input type="hidden" name="csrf" value="<?= e(csrfToken()) ?>">
+<div class="detail-layout">
+        <section class="card area-info" aria-labelledby="recipient-title">
+            <div class="card-header"><h2 id="recipient-title"><?= icon('user') ?> Recipient</h2></div>
+            <div class="card-body">
+                <dl class="details">
+                    <div><dt>Name</dt><dd><?= e($parcel['recipient_name']) ?></dd></div>
+                    <div><dt>Phone</dt><dd><?= e($parcel['recipient_phone']) ?></dd></div>
+                    <div><dt>Address</dt><dd><?= e($parcel['recipient_address']) ?></dd></div>
+                    <div><dt>Weight</dt><dd><?= e($parcel['weight']) ?> kg</dd></div>
+                </dl>
+            </div>
+            <div class="card-footer actions">
+                <a class="btn" href="tel:<?= e($parcel['recipient_phone']) ?>"><?= icon('phone') ?> Call</a>
+                <a class="btn" href="<?= e($mapsUrl) ?>" target="_blank" rel="noopener noreferrer"><?= icon('map-pin') ?> Open in Maps</a>
+            </div>
+        </section>
 
-            <p>New status:<br>
-            <?php foreach ($nextStatuses as $s): ?>
-                <label>
-                    <input type="radio" name="status" value="<?= e($s) ?>" required
-                        <?= $s === $newStatus ? 'checked' : '' ?>>
-                    <?= e($s) ?>
-                </label><br>
-            <?php endforeach; ?>
-            </p>
+    <section class="card area-update" aria-labelledby="update-title">
+        <div class="card-header"><h2 id="update-title"><?= icon('truck') ?> Update status</h2></div>
+        <div class="card-body">
+            <?php if (!$nextStatuses): ?>
+                <div class="empty">
+                    <?= icon('check') ?>
+                    <p class="empty-title">This delivery is finished</p>
+                    <p>No further updates are possible.</p>
+                </div>
+            <?php else: ?>
+                <form method="post" action="rider_parcel.php?id=<?= (int) $parcel['parcel_id'] ?>" enctype="multipart/form-data">
+                    <input type="hidden" name="csrf" value="<?= e(csrfToken()) ?>">
 
-            <?php if (in_array(STATUS_DELIVERED, $nextStatuses, true)): ?>
-                <p>Proof-of-delivery photo (required for Delivered, JPEG or PNG, max 5 MB):<br>
-                <input type="file" name="proof_photo" accept="image/jpeg,image/png" capture="environment"></p>
-            <?php endif; ?>
+                    <fieldset class="choices">
+                        <legend class="label">New status</legend>
+                        <?php foreach ($nextStatuses as $s): ?>
+                            <label class="choice">
+                                <input type="radio" name="status" value="<?= e($s) ?>" required
+                                    <?= $s === $newStatus ? 'checked' : '' ?>
+                                    <?= isset($confirmFinal[$s]) ? 'data-confirm="' . e($confirmFinal[$s]) . '"' : '' ?>>
+                                <span class="choice-text">
+                                    <span class="choice-title"><?= e($s) ?></span>
+                                    <span class="choice-desc"><?= e(STATUS_DESCRIPTIONS[$s] ?? '') ?></span>
+                                </span>
+                            </label>
+                        <?php endforeach; ?>
+                    </fieldset>
 
-            <p>Note (required for Failed Delivery):<br>
-            <input type="text" name="note" maxlength="255" size="50" value="<?= e($note) ?>"></p>
-
-            <button type="submit">Save</button>
-        </form>
-    <?php else: ?>
-        <p>This delivery is finished. No further updates are possible.</p>
-    <?php endif; ?>
-
-    <h2>History</h2>
-    <table border="1" cellpadding="6">
-        <tr><th>Status</th><th>Date and time</th><th>Note</th><th>Photo</th></tr>
-        <?php foreach ($history as $h): ?>
-            <tr>
-                <td><?= e($h['status']) ?></td>
-                <td><?= e($h['changed_at']) ?></td>
-                <td><?= e($h['note'] ?? '') ?></td>
-                <td>
-                    <?php if ($h['proof_photo_key']): ?>
-                        <a href="proof_photo.php?id=<?= (int) $h['status_event_id'] ?>" target="_blank">View</a>
+                    <?php if (in_array(STATUS_DELIVERED, $nextStatuses, true)): ?>
+                        <div class="field" data-show-when="status=<?= e(STATUS_DELIVERED) ?>">
+                            <label class="label" for="proof_photo">
+                                <?= icon('camera') ?> Proof-of-delivery photo <span class="req always">*</span>
+                            </label>
+                            <input class="input" type="file" id="proof_photo" name="proof_photo"
+                                   accept="image/jpeg,image/png" capture="environment"
+                                   data-preview="#photo-preview" data-error="#photo-error"
+                                   data-max-bytes="<?= PROOF_MAX_BYTES ?>">
+                            <p class="hint">Required for Delivered. JPEG or PNG, up to 5 MB. On a phone this opens the camera.</p>
+                            <p class="field-error" id="photo-error" role="alert" hidden></p>
+                            <div class="preview" id="photo-preview" hidden><img src="" alt="Preview of the selected photo"></div>
+                        </div>
                     <?php endif; ?>
-                </td>
-            </tr>
-        <?php endforeach; ?>
-    </table>
-</body>
-</html>
+
+                    <div class="field<?= $newStatus === STATUS_FAILED ? ' is-required' : '' ?>"
+                         data-required-when="status=<?= e(STATUS_FAILED) ?>">
+                        <label class="label" for="note">Note <span class="req">*</span></label>
+                        <textarea class="textarea" id="note" name="note" maxlength="255" rows="3"
+                                  placeholder="e.g. Nobody home, left a card"><?= e($note) ?></textarea>
+                        <p class="hint">Required if the delivery failed. Only admins and riders can see notes.</p>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block" data-loading-text="Saving…">
+                        <?= icon('check') ?> Save status
+                    </button>
+                </form>
+            <?php endif; ?>
+        </div>
+    </section>
+
+    <section class="card area-history" aria-labelledby="history-title">
+        <div class="card-header"><h2 id="history-title"><?= icon('clock') ?> History</h2></div>
+        <div class="card-body">
+            <ol class="timeline">
+                <?php foreach ($history as $h): ?>
+                    <li>
+                        <div class="timeline-head">
+                            <?= statusBadge($h['status']) ?>
+                            <?= formatDateTime($h['changed_at']) ?>
+                        </div>
+                        <?php if ($h['note'] !== null && $h['note'] !== ''): ?>
+                            <p class="timeline-note"><?= e($h['note']) ?></p>
+                        <?php endif; ?>
+                        <?php if ($h['proof_photo_key']): ?>
+                            <a class="timeline-link" href="proof_photo.php?id=<?= (int) $h['status_event_id'] ?>"
+                               target="_blank" rel="noopener"><?= icon('image') ?> View proof photo</a>
+                        <?php endif; ?>
+                    </li>
+                <?php endforeach; ?>
+            </ol>
+        </div>
+    </section>
+</div>
+<?php renderFooter(); ?>
