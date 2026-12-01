@@ -38,3 +38,12 @@ CREATE TABLE status_history (
 );
 
 ALTER TABLE parceltrack.parcels ADD COLUMN anonymised_at DATETIME NULL;
+
+-- M2 additions
+ALTER TABLE parcels ADD COLUMN anonymised_at DATETIME NULL;
+
+CREATE TABLE rate_limits (
+  ip VARCHAR(45) NOT NULL PRIMARY KEY,
+  window_start DATETIME NOT NULL,
+  hits INT NOT NULL
+);
