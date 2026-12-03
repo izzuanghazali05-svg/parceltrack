@@ -27,7 +27,7 @@
 
     /* 2. Conditional fields
           data-show-when="status=Delivered"            -> only visible for that value
-          data-required-when="status=Failed Delivery"  -> inputs inside become required
+          data-required-when="status=Failed"  -> inputs inside become required
           Several values: "status=A|B" */
     function currentValue(form, name) {
         var checked = form.querySelector('[name="' + CSS.escape(name) + '"]:checked');

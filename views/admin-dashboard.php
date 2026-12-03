@@ -1,0 +1,3 @@
+<div class="page-header"><div><h1>Admin dashboard</h1><p class="subtitle">Manage accounts and parcel assignments.</p></div></div>
+<section class="card"><div class="card-header"><h2>User management</h2></div><div class="card-body"><p>Create Rider accounts for the delivery team.</p><a class="btn btn-primary" href="/admin/create-rider.php">Create rider account</a></div></section>
+<section class="card"><div class="card-header"><h2>Parcel operations</h2></div><div class="card-body"><p>Assign registered parcels to active Riders.</p><a class="btn btn-ghost" href="/admin_assign.php">Assign deliveries</a></div></section>

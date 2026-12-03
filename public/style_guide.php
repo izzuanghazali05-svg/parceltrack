@@ -6,7 +6,7 @@ require __DIR__ . '/../includes/bootstrap.php';
 require __DIR__ . '/../includes/helpers.php';
 require __DIR__ . '/../includes/layout.php';
 
-$statuses = ['Registered', 'Assigned', 'Picked Up', 'Out for Delivery', 'Delivered', 'Failed Delivery', 'Returned to Seller'];
+$statuses = ['Registered', 'Assigned', 'Out for Delivery', 'Delivered', 'Failed'];
 
 renderHeader('Style Guide');
 ?>
@@ -148,7 +148,7 @@ renderHeader('Style Guide');
         <div class="card-body">
             <ol class="timeline">
                 <li><div class="timeline-head"><?= statusBadge('Registered') ?><?= formatDateTime('2026-12-01 08:00') ?></div></li>
-                <li><div class="timeline-head"><?= statusBadge('Failed Delivery') ?><?= formatDateTime('2026-12-01 14:00') ?></div><p class="timeline-note">Nobody home</p></li>
+                <li><div class="timeline-head"><?= statusBadge('Failed') ?><?= formatDateTime('2026-12-01 14:00') ?></div><p class="timeline-note">Nobody home</p></li>
                 <li><div class="timeline-head"><?= statusBadge('Delivered') ?><?= formatDateTime('2026-12-02 10:15') ?></div><a class="timeline-link" href="#"><?= icon('image') ?> View proof photo</a></li>
             </ol>
         </div>

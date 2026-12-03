@@ -82,11 +82,6 @@ function renderHeader($title, $user = null, $active = null, array $options = [])
                         <span class="truncate hide-sm"><?= e($user['email']) ?></span>
                         <span class="badge badge-role"><?= e($user['role']) ?></span>
                     </span>
-                    <?php if (defined('LOGIN_URL') && LOGIN_URL === 'dev_login.php'): ?>
-                        <a class="btn btn-ghost btn-sm" href="dev_login.php" title="Switch user">
-                            <?= icon('repeat') ?><span class="hide-sm">Switch</span>
-                        </a>
-                    <?php endif; ?>
                     <form method="post" action="<?= e(LOGOUT_URL) ?>" class="inline-form">
                         <input type="hidden" name="csrf" value="<?= e(csrfToken()) ?>">
                         <button type="submit" name="logout" value="1" class="btn btn-sm" title="Log out">
@@ -183,7 +178,7 @@ function icon($name, $class = 'icon') {
     static $paths = [
         'package'  => '<path d="M21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><polyline points="3.27 6.96 12 12.01 20.73 6.96"/><line x1="12" y1="22.08" x2="12" y2="12"/>',
         'truck'    => '<rect x="1" y="3" width="15" height="13"/><polygon points="16 8 20 8 23 11 23 16 16 16 16 8"/><circle cx="5.5" cy="18.5" r="2.5"/><circle cx="18.5" cy="18.5" r="2.5"/>',
-        'users'    => '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
+        'users'            => '<path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/>',
         'user'     => '<path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/>',
         'plus'     => '<line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>',
         'log-out'  => '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/>',

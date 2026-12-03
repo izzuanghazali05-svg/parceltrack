@@ -46,7 +46,7 @@ $stmt = $db->prepare(
     "SELECT p.parcel_id, p.tracking_number, p.recipient_address, p.weight,
             p.current_status, p.assigned_rider_id, r.email AS rider_email, p.created_at
      FROM parcels p
-     LEFT JOIN users r ON r.user_id = p.assigned_rider_id
+     LEFT JOIN users_compat r ON r.user_id = p.assigned_rider_id
      WHERE p.current_status IN ($placeholders)
      ORDER BY p.created_at
      LIMIT 200"
@@ -60,7 +60,7 @@ $placeholders = implode(',', array_fill(0, count($excluded), '?'));
 $stmt = $db->prepare(
     "SELECT p.parcel_id, p.tracking_number, p.current_status, r.email AS rider_email, p.updated_at
      FROM parcels p
-     LEFT JOIN users r ON r.user_id = p.assigned_rider_id
+     LEFT JOIN users_compat r ON r.user_id = p.assigned_rider_id
      WHERE p.current_status NOT IN ($placeholders)
      ORDER BY p.updated_at DESC
      LIMIT 200"
@@ -75,7 +75,7 @@ $stmt = $db->prepare(
             (SELECT MAX(sh.status_event_id) FROM status_history sh
              WHERE sh.parcel_id = p.parcel_id AND sh.proof_photo_key IS NOT NULL) AS proof_event_id
      FROM parcels p
-     LEFT JOIN users r ON r.user_id = p.assigned_rider_id
+     LEFT JOIN users_compat r ON r.user_id = p.assigned_rider_id
      WHERE p.current_status IN ($placeholders)
        AND p.updated_at >= NOW() - INTERVAL 30 DAY
      ORDER BY p.updated_at DESC
