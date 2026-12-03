@@ -3,25 +3,21 @@
 
 const STATUS_REGISTERED = 'Registered';
 const STATUS_ASSIGNED   = 'Assigned';
-const STATUS_PICKED_UP  = 'Picked Up';
 const STATUS_OUT        = 'Out for Delivery';
 const STATUS_DELIVERED  = 'Delivered';
-const STATUS_FAILED     = 'Failed Delivery';
-const STATUS_RETURNED   = 'Returned to Seller';
+const STATUS_FAILED     = 'Failed';
 
 // Which statuses a rider may move a parcel to, keyed by its current status
 const RIDER_TRANSITIONS = [
-    STATUS_ASSIGNED  => [STATUS_PICKED_UP],
-    STATUS_PICKED_UP => [STATUS_OUT],
+    STATUS_ASSIGNED  => [STATUS_OUT],
     STATUS_OUT       => [STATUS_DELIVERED, STATUS_FAILED],
-    STATUS_FAILED    => [STATUS_OUT, STATUS_RETURNED],
 ];
 
 // Admin may (re)assign a rider only before the parcel has been picked up
 const ASSIGNABLE_STATUSES = [STATUS_REGISTERED, STATUS_ASSIGNED];
 
 // No further changes once a parcel reaches one of these
-const FINISHED_STATUSES = [STATUS_DELIVERED, STATUS_RETURNED];
+const FINISHED_STATUSES = [STATUS_DELIVERED, STATUS_FAILED];
 
 const NOTE_MAX_LENGTH  = 255;
 const PROOF_MAX_BYTES  = 5 * 1024 * 1024;   // 5 MB
@@ -31,11 +27,9 @@ const PROOF_KEY_REGEX  = '/^[0-9a-f]{32}\.(jpg|png)$/';
 
 // One-line explanation shown next to each status choice on the rider's form
 const STATUS_DESCRIPTIONS = [
-    STATUS_PICKED_UP => 'You have collected the parcel.',
     STATUS_OUT       => 'You are on the way to the recipient.',
     STATUS_DELIVERED => 'Handed to the recipient. A photo is required.',
     STATUS_FAILED    => 'Could not deliver. Please give a reason.',
-    STATUS_RETURNED  => 'The parcel has been taken back to the seller.',
 ];
 
 function allowedNextStatuses($current) {
@@ -45,7 +39,7 @@ function allowedNextStatuses($current) {
 // Returns active riders for the assignment dropdown
 function getActiveRiders(PDO $db) {
     $stmt = $db->query(
-        "SELECT user_id, email FROM users
+        "SELECT user_id, email FROM users_compat
          WHERE role = 'rider' AND is_active = 1
          ORDER BY email"
     );
@@ -58,7 +52,7 @@ function getActiveRiders(PDO $db) {
  */
 function assignRider(PDO $db, $parcelId, $riderId, $adminId) {
     $stmt = $db->prepare(
-        "SELECT user_id FROM users WHERE user_id = ? AND role = 'rider' AND is_active = 1"
+        "SELECT user_id FROM users_compat WHERE user_id = ? AND role = 'rider' AND is_active = 1"
     );
     $stmt->execute([$riderId]);
     if (!$stmt->fetchColumn()) {

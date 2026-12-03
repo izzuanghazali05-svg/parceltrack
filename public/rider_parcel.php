@@ -106,7 +106,7 @@ $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
 $nextStatuses = allowedNextStatuses($parcel['current_status']);
 $confirmFinal = [
     STATUS_DELIVERED => 'Mark this parcel as Delivered? This cannot be undone.',
-    STATUS_RETURNED  => 'Mark this parcel as Returned to Seller? This cannot be undone.',
+    STATUS_FAILED => 'Mark this parcel as Failed? This cannot be undone.',
 ];
 $mapsUrl = 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($parcel['recipient_address']);
 

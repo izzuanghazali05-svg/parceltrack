@@ -21,8 +21,8 @@ $stmt = $db->prepare(
             p.weight, p.current_status, p.created_at, p.updated_at,
             s.email AS seller_email, r.email AS rider_email
      FROM parcels p
-     JOIN users s ON s.user_id = p.seller_id
-     LEFT JOIN users r ON r.user_id = p.assigned_rider_id
+     JOIN users_compat s ON s.user_id = p.seller_id
+     LEFT JOIN users_compat r ON r.user_id = p.assigned_rider_id
      WHERE p.parcel_id = ?'
 );
 $stmt->execute([$id]);
@@ -37,7 +37,7 @@ $stmt = $db->prepare(
     'SELECT sh.status_event_id, sh.status, sh.changed_at, sh.note, sh.proof_photo_key,
             u.email AS changed_by_email
      FROM status_history sh
-     JOIN users u ON u.user_id = sh.changed_by
+     JOIN users_compat u ON u.user_id = sh.changed_by
      WHERE sh.parcel_id = ?
      ORDER BY sh.changed_at, sh.status_event_id'
 );
