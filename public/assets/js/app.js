@@ -144,6 +144,22 @@
         }
     });
 
+    /* Countdown: <strong data-countdown="900">15:00</strong> ticks down once a second */
+    $all('[data-countdown]').forEach(function (el) {
+        var left = parseInt(el.getAttribute('data-countdown'), 10) || 0;
+        function show() { el.textContent = Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2); }
+        var timer = setInterval(function () {
+            left -= 1;
+            if (left <= 0) {
+                clearInterval(timer);
+                var box = el.closest('.alert');
+                if (box) { box.textContent = 'You can try signing in again now.'; }
+                return;
+            }
+            show();
+        }, 1000);
+    });
+
     // Undo the spinner if the user comes back with the browser's Back button
     window.addEventListener('pageshow', function (e) {
         if (!e.persisted) { return; }
