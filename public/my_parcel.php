@@ -31,12 +31,11 @@ if (!$parcel) {
 }
 
 $stmt = $db->prepare(
-    'SELECT status, changed_at FROM status_history
+    'SELECT status_event_id, status, changed_at, proof_photo_key FROM status_history
      WHERE parcel_id = ? ORDER BY changed_at, status_event_id'
 );
 $stmt->execute([$id]);
 $history = $stmt->fetchAll(PDO::FETCH_ASSOC);
-$history = array_map(static fn($row, $i) => ['status_event_id' => $i + 1, 'status' => $row['status'], 'changed_at' => $row['changed_at']], $history, array_keys($history));
 require __DIR__ . '/../includes/delivery_auth.php';
 require __DIR__ . '/../includes/layout.php';
 $user = requireRole($db, 'seller');
