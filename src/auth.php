@@ -36,6 +36,15 @@ function is_login_locked(string $bucket): bool
     return $statement->fetchColumn() !== false;
 }
 
+/** Seconds left on a login lock for this username and address, or 0 when not locked. */
+function login_lock_seconds_remaining(string $username): int
+{
+    $statement = db()->prepare('SELECT TIMESTAMPDIFF(SECOND, UTC_TIMESTAMP(), locked_until) FROM auth_throttle WHERE bucket_key = :bucket AND locked_until > UTC_TIMESTAMP()');
+    $statement->execute(['bucket' => throttle_bucket($username)]);
+    $seconds = $statement->fetchColumn();
+    return $seconds === false ? 0 : max(0, (int) $seconds);
+}
+
 function record_login_failure(string $bucket): void
 {
     $pdo = db();

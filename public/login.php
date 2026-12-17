@@ -8,6 +8,7 @@ if (current_user()) {
     });
 }
 $error = '';
+$lockSeconds = 0;
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     require_valid_csrf();
     $username = is_string($_POST['username'] ?? null) ? $_POST['username'] : '';
@@ -18,6 +19,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             'Admin' => '/admin/dashboard.php', 'Rider' => '/rider_parcels.php', default => '/my_parcels.php',
         });
     }
+    $lockSeconds = login_lock_seconds_remaining($username);
     $error = 'Invalid username or password.';
 }
-render_page('Sign in', 'login.php', ['error' => $error]);
+render_page('Sign in', 'login.php', ['error' => $error, 'lockSeconds' => $lockSeconds]);
